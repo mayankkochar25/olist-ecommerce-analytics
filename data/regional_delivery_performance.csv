@@ -1,0 +1,6 @@
+macro_region,orders,late_orders,avg_delivery_days,avg_review_score,product_revenue,freight_value,late_rate_pct,freight_to_price_pct
+Northeast,9044,1278,20.0,3.97,1497083.78,325459.54,14.13,21.74
+North,1796,174,22.6,4.03,327074.95,74264.12,9.69,22.71
+Central-West,5624,437,15.0,4.13,846956.7,148970.97,7.77,17.59
+Southeast,66193,4811,10.8,4.18,8647339.39,1313130.01,7.27,15.19
+South,13813,945,14.0,4.19,1901794.11,336321.26,6.84,17.68

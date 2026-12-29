@@ -1,0 +1,6 @@
+segment,customers,customer_share_pct,revenue,revenue_share_pct,avg_recency_days,avg_frequency,avg_monetary
+Champions,613,0.65,263347.14,1.67,115.7,2.22,429.6
+Loyal / Repeat,2275,2.39,626911.36,3.98,311.6,2.09,275.57
+Recent First-Time,9240,9.73,1474073.79,9.37,71.7,1.0,159.53
+At-Risk High-Value,15431,16.24,6019158.48,38.25,358.6,1.0,390.07
+Hibernating / Lost,67431,70.99,7352036.26,46.72,300.8,1.0,109.03
