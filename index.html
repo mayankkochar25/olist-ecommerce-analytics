@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist Brazilian E-Commerce Analytics — Mayank Kochar</title>
+  <meta name="description" content="Editorial data-journalism case study analyzing 99,441 Olist Brazilian e-commerce orders: retention ceilings, delivery-delay review cliffs, RFM segmentation, and seller Pareto concentration." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <div class="masthead-brand">Mayank Kochar — Data Analysis Portfolio</div>
+      <nav class="masthead-nav" aria-label="Sections">
+        <a href="#trajectory">Revenue</a>
+        <a href="#delivery">Delivery</a>
+        <a href="#retention">Retention</a>
+        <a href="#categories">Categories</a>
+        <a href="#methodology">SQL &amp; Notes</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero / Opening -->
+    <section class="hero">
+      <p class="hero-kicker">Brazilian Marketplace Case Study · Sept 2016 – Oct 2018</p>
+      <h1 class="hero-title">Fast growth hides a fragile retention floor in Brazil’s largest public e-commerce dataset</h1>
+      <p class="hero-deck">
+        An audit of 99,441 orders and 96,096 unique buyers on Olist shows gross merchandise value expanding 139.4% year-over-year—yet only 3.12% of customers ever place a second order, and late deliveries trigger a sharp collapse in review scores.
+      </p>
+      <div class="byline">
+        <span>By <strong>Mayank Kochar</strong></span>
+        <span class="sep">|</span>
+        <span>Source: Kaggle <code>olistbr/brazilian-ecommerce</code> (CC BY-NC-SA 4.0)</span>
+        <span class="sep">|</span>
+        <span>Stack: SQLite · Python Pandas · Chart.js</span>
+      </div>
+
+      <!-- Hairline KPI Strip -->
+      <div class="kpi-strip" id="kpi-strip" aria-label="Key Marketplace Metrics">
+        <div class="kpi-item">
+          <div class="kpi-label">Gross GMV</div>
+          <div class="kpi-value" id="kpi-gmv">—</div>
+          <div class="kpi-sub">Product + freight</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Completed Orders</div>
+          <div class="kpi-value" id="kpi-orders">—</div>
+          <div class="kpi-sub" id="kpi-orders-sub">of 99,441 total</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Unique Buyers</div>
+          <div class="kpi-value" id="kpi-buyers">—</div>
+          <div class="kpi-sub"><code>customer_unique_id</code></div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Repeat Buyer Rate</div>
+          <div class="kpi-value accent-terracotta" id="kpi-repeat">—</div>
+          <div class="kpi-sub" id="kpi-repeat-sub">— buyers returned</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Freight Share</div>
+          <div class="kpi-value accent-ochre" id="kpi-freight">—</div>
+          <div class="kpi-sub" id="kpi-aov-sub">AOV —</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">On-Time Rate</div>
+          <div class="kpi-value accent-forest" id="kpi-ontime">—</div>
+          <div class="kpi-sub" id="kpi-days-sub">Avg — days</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Revenue & Growth Trajectory -->
+    <section class="editorial-section" id="trajectory">
+      <div class="section-header">
+        <div>
+          <h2>Revenue &amp; Growth Trajectory</h2>
+          <p class="section-note">
+            Monthly order volume and GMV across 2016–2018. Partial edge months (Sept–Dec 2016, Sept–Oct 2018) are shaded; like-for-like YoY compares Jan–Aug 2018 vs. Jan–Aug 2017.
+          </p>
+        </div>
+        <div class="toggle-group" role="group" aria-label="Monthly chart metric">
+          <button type="button" class="toggle-btn active" data-monthly="gmv">Gross GMV (R$)</button>
+          <button type="button" class="toggle-btn" data-monthly="orders">Orders</button>
+          <button type="button" class="toggle-btn" data-monthly="split">Product vs. Freight</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="monthlyChart"></canvas>
+      </div>
+      <div class="chart-caption">
+        <span>Peak month: <strong>November 2017</strong> (Black Friday surge). Jan–Aug YoY GMV growth: <strong id="yoy-gmv-text">+139.4%</strong>; order growth: <strong id="yoy-orders-text">+135.1%</strong>.</span>
+      </div>
+    </section>
+
+    <!-- Section 2: Delivery Friction vs. Review Cliff -->
+    <section class="editorial-section" id="delivery">
+      <div class="section-header">
+        <div>
+          <h2>Delivery Friction vs. the Review Cliff</h2>
+          <p class="section-note">
+            Comparing actual delivery date against Olist’s estimated SLA promise across delivered orders. Even a 1–3 day slip drops average review scores sharply and drives 1–2 star dissatisfaction.
+          </p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <h3 class="sub-heading">Average Review Score &amp; % 1–2 Star by Delay Bucket</h3>
+          <div class="chart-wrap chart-wrap-md">
+            <canvas id="delayChart"></canvas>
+          </div>
+        </div>
+        <div>
+          <div class="sub-heading-row">
+            <h3 class="sub-heading">Late-Delivery Rate vs. Freight Ratio</h3>
+            <div class="toggle-group toggle-group-sm" role="group" aria-label="Geography view">
+              <button type="button" class="toggle-btn active" data-geo="regions">5 Regions</button>
+              <button type="button" class="toggle-btn" data-geo="states">Top 10 Late States</button>
+            </div>
+          </div>
+          <div class="chart-wrap chart-wrap-md">
+            <canvas id="geoChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: The Retention Problem (Cohort Heatmap + RFM) -->
+    <section class="editorial-section" id="retention">
+      <div class="section-header">
+        <div>
+          <h2>The Retention Problem: Cohorts &amp; RFM Segments</h2>
+          <p class="section-note">
+            Tracked by <code>customer_unique_id</code> (excluding canceled/unavailable orders). Repeat purchase rates stay below 1.5% in almost every post-acquisition month—framing retention as Olist’s central strategic challenge.
+          </p>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">Monthly Cohort Retention Matrix (% of Buyers Returning, M+0 to M+11)</h3>
+      <div class="table-scroll">
+        <table class="cohort-table" id="cohort-table">
+          <thead>
+            <tr>
+              <th>Cohort</th>
+              <th class="num">Size</th>
+              <th class="num">M+0</th>
+              <th class="num">M+1</th>
+              <th class="num">M+2</th>
+              <th class="num">M+3</th>
+              <th class="num">M+4</th>
+              <th class="num">M+5</th>
+              <th class="num">M+6</th>
+              <th class="num">M+7</th>
+              <th class="num">M+8</th>
+              <th class="num">M+9</th>
+              <th class="num">M+10</th>
+              <th class="num">M+11</th>
+            </tr>
+          </thead>
+          <tbody id="cohort-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="rfm-block">
+        <div class="sub-heading-row">
+          <h3 class="sub-heading">RFM Customer Segmentation</h3>
+          <div class="toggle-group toggle-group-sm" role="group" aria-label="RFM share view">
+            <button type="button" class="toggle-btn active" data-rfm="revenue_share_pct">Revenue Share %</button>
+            <button type="button" class="toggle-btn" data-rfm="customer_share_pct">Customer Share %</button>
+          </div>
+        </div>
+        <div class="chart-wrap chart-wrap-sm">
+          <canvas id="rfmChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Categories, Installments & Seller Pareto -->
+    <section class="editorial-section" id="categories">
+      <div class="section-header">
+        <div>
+          <h2>Category Economics, Installments &amp; Seller Concentration</h2>
+          <p class="section-note">
+            Top 15 product categories by gross GMV (English-translated), credit-card installment behavior, and seller revenue concentration across 3,095 active sellers.
+          </p>
+        </div>
+        <div class="toggle-group" role="group" aria-label="Category chart metric">
+          <button type="button" class="toggle-btn active" data-cat="gmv">Gross GMV</button>
+          <button type="button" class="toggle-btn" data-cat="freight_to_price_pct">Freight Share %</button>
+          <button type="button" class="toggle-btn" data-cat="avg_review_score">Avg Review</button>
+        </div>
+      </div>
+
+      <div class="chart-wrap chart-wrap-md">
+        <canvas id="categoryChart"></canvas>
+      </div>
+
+      <div class="table-controls">
+        <input type="search" id="cat-search" class="search-input" placeholder="Filter categories (e.g., health, watches, bed)..." aria-label="Filter categories" />
+        <span class="table-hint">Click any column header to sort</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="category-table">
+          <thead>
+            <tr>
+              <th data-sort="category_en">Category</th>
+              <th class="num" data-sort="orders">Orders</th>
+              <th class="num" data-sort="gmv">Gross GMV (R$)</th>
+              <th class="num" data-sort="aov">AOV (R$)</th>
+              <th class="num" data-sort="freight_to_price_pct">Freight / Price</th>
+              <th class="num" data-sort="avg_review_score">Avg Review</th>
+            </tr>
+          </thead>
+          <tbody id="category-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="two-col mt-lg">
+        <div>
+          <h3 class="sub-heading">Credit-Card Installments vs. Average Order Value</h3>
+          <div class="chart-wrap chart-wrap-md">
+            <canvas id="installmentChart"></canvas>
+          </div>
+        </div>
+        <div>
+          <h3 class="sub-heading">Seller Revenue Lorenz Curve (Top 10% = <span id="top10-share">—</span>%, Top 20% = <span id="top20-share">—</span>%)</h3>
+          <div class="chart-wrap chart-wrap-md">
+            <canvas id="lorenzChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Methodology, SQL & Reconciliation -->
+    <section class="editorial-section" id="methodology">
+      <details class="methodology-details" open>
+        <summary class="methodology-summary">Methodology, Data Reconciliation &amp; Production SQL</summary>
+        <div class="methodology-body">
+          <div class="reconciliation-grid" id="reconciliation-grid"></div>
+
+          <h3 class="sub-heading mt-md">Verified SQL Snippets (<code>analysis.sql</code>)</h3>
+          <div class="sql-card">
+            <div class="sql-header">
+              <span>Delivery-Delay Review Cliff (CTE + Window + Safe Division)</span>
+              <button type="button" class="copy-btn" data-copy-target="sql-delay">Copy SQL</button>
+            </div>
+            <pre id="sql-delay"><code>WITH latest_reviews AS (
+    SELECT order_id, review_score,
+           ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY review_creation_date DESC) AS rn
+    FROM order_reviews
+),
+delivered_orders AS (
+    SELECT o.order_id,
+           julianday(o.order_delivered_customer_date) - julianday(o.order_estimated_delivery_date) AS diff_days,
+           r.review_score
+    FROM orders o
+    LEFT JOIN latest_reviews r ON o.order_id = r.order_id AND r.rn = 1
+    WHERE o.order_status = 'delivered'
+      AND o.order_delivered_customer_date IS NOT NULL
+)
+SELECT
+    CASE
+        WHEN diff_days &lt; -0.5 THEN 'Early'
+        WHEN diff_days &lt;= 0.5 THEN 'On Time'
+        WHEN diff_days &lt;= 3.0 THEN '1–3 Days Late'
+        WHEN diff_days &lt;= 7.0 THEN '4–7 Days Late'
+        WHEN diff_days &lt;= 14.0 THEN '8–14 Days Late'
+        ELSE '15+ Days Late'
+    END AS delay_bucket,
+    COUNT(*) AS orders,
+    ROUND(AVG(review_score), 2) AS avg_review_score,
+    ROUND(100.0 * SUM(CASE WHEN review_score IN (1, 2) THEN 1 ELSE 0 END)
+        / NULLIF(COUNT(review_score), 0), 2) AS pct_1_2_star
+FROM delivered_orders
+GROUP BY delay_bucket;</code></pre>
+          </div>
+          <p class="attribution-note">
+            Dataset: <strong>Olist Brazilian E-Commerce Public Dataset</strong> via Kaggle (<code>CC BY-NC-SA 4.0</code>). Raw CSVs are gitignored; this page loads a 44.8 KB pre-aggregated JSON payload (<code>./data/summary_metrics.json</code>) verified with <code>allow_nan=False</code>.
+          </p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 Mayank Kochar · Business &amp; Data Analyst Portfolio</span>
+      <span>Built with vanilla JS, Chart.js &amp; editorial HTML/CSS</span>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
